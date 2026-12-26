@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,19 +28,33 @@ class ApiService {
 
   static Future<dynamic> get(Map<String, String> params) async {
     final uri = await _buildUri(params);
-    final res = await http.get(uri);
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception('GET failed: ${res.statusCode}');
+    try {
+      final res = await http.get(uri).timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) return jsonDecode(res.body);
+      throw Exception('Server error (${res.statusCode})');
+    } on SocketException {
+      throw Exception('No internet connection or cannot reach server.');
+    } on TimeoutException {
+      throw Exception('Request timed out. Please try again.');
+    }
   }
 
   static Future<dynamic> post(Map<String, String> params, dynamic body) async {
     final uri = await _buildUri(params);
-    final res = await http.post(
-      uri,
-      headers: {'Content-Type': 'text/plain'},
-      body: jsonEncode(body),
-    );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception('POST failed: ${res.statusCode}');
+    try {
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) return jsonDecode(res.body);
+      throw Exception('Server error (${res.statusCode})');
+    } on SocketException {
+      throw Exception('No internet connection or cannot reach server.');
+    } on TimeoutException {
+      throw Exception('Request timed out. Please try again.');
+    }
   }
 }
