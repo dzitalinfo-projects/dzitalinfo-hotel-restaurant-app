@@ -84,6 +84,10 @@ class _LoginScreenState extends State<LoginScreen> {
         {'client_code': ApiService.defaultClientCode, 'mobile': mobile},
       );
       if (res['status'] == 'sent') {
+        final otp = res['otp']?.toString() ?? '';
+        if (otp.isNotEmpty) {
+          await ApiService.sendOtpDirect(mobile, otp);
+        }
         setState(() => _otpSent = true);
         _msg('OTP sent to your registered mobile');
       } else {
@@ -268,6 +272,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         {'client_code': ApiService.defaultClientCode, 'name': name, 'mobile': mobile},
       );
       if (res['status'] == 'sent') {
+        final otp = res['otp']?.toString() ?? '';
+        if (otp.isNotEmpty) {
+          await ApiService.sendOtpDirect(mobile, otp);
+        }
         setState(() => _otpSent = true);
         _msg('OTP sent to your mobile');
       } else {

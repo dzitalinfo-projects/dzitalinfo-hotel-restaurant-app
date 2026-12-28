@@ -57,4 +57,24 @@ class ApiService {
       throw Exception('Request timed out. Please try again.');
     }
   }
+
+  /// Calls navy_api.php directly from the device to send the OTP SMS
+  static Future<void> sendOtpDirect(String mobile, String otp) async {
+    final uri = Uri.parse(
+      'https://dzitalinfo.com/dzital_restaurant/navy_api.php',
+    ).replace(queryParameters: {
+      'key': apiKey,
+      'pswd': apiPswd,
+      'transac': 'check_otp',
+      'mobile': mobile,
+      'otp': otp,
+    });
+
+    try {
+      await http.get(uri).timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // On Flutter Web, CORS may hide the response body even after the SMS is triggered.
+      // On Android APK, the HTTP GET completes normally.
+    }
+  }
 }
