@@ -501,7 +501,13 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _index = 0;
+    int _tab = 0;
+  String? _infoTitle;
+  int get _index => _tab;
+  set _index(int i) {
+    _tab = i;
+    _infoTitle = null;
+  }
 
   Future<void> _doLogout() async {
     await context.read<AppProvider>().logout();
@@ -610,7 +616,10 @@ class _MainShellState extends State<MainShell> {
                           TextButton(
                             onPressed: () {
                               Navigator.pop(context);
-                              setState(() => _index = 1);
+                              setState(() {
+                                _infoTitle = null;
+                                _tab = 1;
+                              });
                             },
                             child: const Text('Order Now >', style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
                           ),
@@ -653,7 +662,11 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
       ),
-      body: pages[_index],
+      body: _infoTitle == null
+          ? pages[_index]
+          : _infoTitle == 'Offers'
+              ? const OffersPage()
+              : DrawerInfoPage(title: _infoTitle!),
       bottomNavigationBar: NavigationBar(
         backgroundColor: Colors.white,
         indicatorColor: kGold.withValues(alpha: 0.35),
@@ -677,7 +690,9 @@ class _MainShellState extends State<MainShell> {
     int badgeCount = 0,
     String? badgeText,
   }) {
-    final active = _index == targetIndex && title != 'Favorites' && title != 'Offers';
+    final active = _infoTitle != null
+        ? title == _infoTitle
+        : _index == targetIndex && !['Offers', 'Address', 'Payment Methods', 'Settings', 'Help and Support'].contains(title);
     return ListTile(
       dense: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -712,19 +727,15 @@ class _MainShellState extends State<MainShell> {
       ),
       onTap: () {
         Navigator.pop(context);
-                if (title == 'Address' || title == 'Payment Methods' || title == 'Help and Support') {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => DrawerInfoPage(title: title)));
-          return;
-        }
-        if (title == 'Offers') {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const OffersPage()));
-          return;
-        }
-        if (title == 'Favorites' || title == 'Offers') {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title coming soon')));
-          return;
-        }
-        setState(() => _index = targetIndex);
+        const infoPages = ['Offers', 'Address', 'Payment Methods', 'Settings', 'Help and Support'];
+        setState(() {
+          if (infoPages.contains(title)) {
+            _infoTitle = title;
+          } else {
+            _infoTitle = null;
+            _tab = targetIndex;
+          }
+        });
       },
     );
   }
