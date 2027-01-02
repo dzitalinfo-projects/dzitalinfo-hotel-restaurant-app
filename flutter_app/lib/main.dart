@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/app_provider.dart';
 import 'services/api_service.dart';
+import 'widgets/coupon_box.dart';
+import 'dart:async';
+import 'offers_page.dart'; 
+import 'drawer_pages.dart'; 
 
 // Reference Palette: Deep Navy + Warm Gold
 const kNavy = Color(0xFF0B162C);
@@ -57,6 +61,13 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _loadDefaultBranch();
+  }
+
+  @override
+  void dispose() {
+    _mobileCtrl.dispose();
+    _otpCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDefaultBranch() async {
@@ -206,8 +217,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: _loading ? null : (_otpSent ? _verifyOtp : _sendOtp),
                   child: _loading
                       ? const CircularProgressIndicator(color: kNavy)
-                      : Text(_otpSent ? 'Verify OTP & Login' : 'Send OTP',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      : Text(
+                          _otpSent ? 'Verify OTP & Login' : 'Send OTP',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
                 ),
               ),
               if (_otpSent)
@@ -252,6 +265,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _otpCtrl = TextEditingController();
   bool _otpSent = false;
   bool _loading = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _mobileCtrl.dispose();
+    _otpCtrl.dispose();
+    super.dispose();
+  }
 
   void _msg(String text) {
     if (!mounted) return;
@@ -387,8 +408,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onPressed: _loading ? null : (_otpSent ? _verifyAndRegister : _sendOtp),
                 child: _loading
                     ? const CircularProgressIndicator(color: kNavy)
-                    : Text(_otpSent ? 'Verify OTP & Register' : 'Send OTP',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    : Text(
+                        _otpSent ? 'Verify OTP & Register' : 'Send OTP',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      ),
               ),
             ),
             const SizedBox(height: 10),
@@ -478,7 +501,13 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _index = 0;
+    int _tab = 0;
+  String? _infoTitle;
+  int get _index => _tab;
+  set _index(int i) {
+    _tab = i;
+    _infoTitle = null;
+  }
 
   Future<void> _doLogout() async {
     await context.read<AppProvider>().logout();
@@ -524,53 +553,120 @@ class _MainShellState extends State<MainShell> {
           ),
         ],
       ),
-
-      // Left-side Drawer: Dashboard, Master, Menu, Orders, Logout
       drawer: Drawer(
         backgroundColor: Colors.white,
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 52, 20, 22),
-              color: kNavy,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const CircleAvatar(
-                    radius: 26,
-                    backgroundColor: kGold,
-                    child: Icon(Icons.person, color: kNavy, size: 30),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(app.companyName, style: const TextStyle(color: kGold, fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${app.user?['name'] ?? app.user?['login_name'] ?? 'Guest'} • ${app.user?['mobile'] ?? ''}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                ],
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(18, 18, 12, 18),
+                color: kNavy,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const CircleAvatar(
+                          radius: 26,
+                          backgroundColor: kGold,
+                          child: Icon(Icons.person, color: kNavy, size: 30),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                app.user?['name']?.toString() ?? app.user?['login_name']?.toString() ?? 'Guest',
+                                style: const TextStyle(color: kGold, fontSize: 17, fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                app.user?['mobile']?.toString() ?? '',
+                                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.white70),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: kNavyLight,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: kGold.withValues(alpha: 0.45)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${app.companyName} • ${app.branch}',
+                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              setState(() {
+                                _infoTitle = null;
+                                _tab = 1;
+                              });
+                            },
+                            child: const Text('Order Now >', style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            _drawerItem(Icons.dashboard_outlined, 'Dashboard', 0),
-            _drawerItem(Icons.settings_outlined, 'Master', 4),
-            _drawerItem(Icons.restaurant_menu, 'Menu', 1),
-            _drawerItem(Icons.receipt_long_outlined, 'Orders', 3),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout, color: Colors.red),
-              title: const Text('Logout', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
-              onTap: () {
-                Navigator.pop(context);
-                _doLogout();
-              },
-            ),
-          ],
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  children: [
+                    _drawerNavTile(Icons.home_outlined, 'Home', 0),
+                    _drawerNavTile(Icons.receipt_long_outlined, 'My Orders', 3),
+                    //_drawerNavTile(Icons.favorite_border, 'Favorites', 1, badgeText: 'Soon'),
+                    _drawerNavTile(Icons.shopping_cart_outlined, 'My Cart', 2, badgeCount: app.cartCount),
+                    _drawerNavTile(Icons.local_offer_outlined, 'Offers', 1, badgeText: 'NEW'),
+                    _drawerNavTile(Icons.location_on_outlined, 'Address', 4),
+                    _drawerNavTile(Icons.credit_card_outlined, 'Payment Methods', 4),
+                    _drawerNavTile(Icons.settings_outlined, 'Settings', 4),
+                    _drawerNavTile(Icons.support_agent_outlined, 'Help and Support', 4),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.logout, color: Colors.red),
+                title: const Text('Log Out', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _doLogout();
+                },
+              ),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: Text('App Version 1.0.0', style: TextStyle(fontSize: 11, color: Colors.black45)),
+              ),
+            ],
+          ),
         ),
       ),
-
-      body: pages[_index],
+      body: _infoTitle == null
+          ? pages[_index]
+          : _infoTitle == 'Offers'
+              ? const OffersPage()
+              : DrawerInfoPage(title: _infoTitle!),
       bottomNavigationBar: NavigationBar(
         backgroundColor: Colors.white,
         indicatorColor: kGold.withValues(alpha: 0.35),
@@ -587,9 +683,19 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _drawerItem(IconData icon, String title, int targetIndex) {
-    final active = _index == targetIndex;
+  Widget _drawerNavTile(
+    IconData icon,
+    String title,
+    int targetIndex, {
+    int badgeCount = 0,
+    String? badgeText,
+  }) {
+    final active = _infoTitle != null
+        ? title == _infoTitle
+        : _index == targetIndex && !['Offers', 'Address', 'Payment Methods', 'Settings', 'Help and Support'].contains(title);
     return ListTile(
+      dense: true,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       leading: Icon(icon, color: active ? kNavy : Colors.black54),
       title: Text(
         title,
@@ -599,9 +705,37 @@ class _MainShellState extends State<MainShell> {
         ),
       ),
       tileColor: active ? kGold.withValues(alpha: 0.22) : null,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (badgeCount > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              margin: const EdgeInsets.only(right: 4),
+              decoration: const BoxDecoration(color: kNavy, shape: BoxShape.circle),
+              child: Text('$badgeCount', style: const TextStyle(color: kGold, fontSize: 11, fontWeight: FontWeight.bold)),
+            )
+          else if (badgeText != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              margin: const EdgeInsets.only(right: 4),
+              decoration: BoxDecoration(color: kGold.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(10)),
+              child: Text(badgeText, style: const TextStyle(color: kNavy, fontSize: 10, fontWeight: FontWeight.bold)),
+            ),
+          const Icon(Icons.chevron_right, size: 18, color: Colors.black38),
+        ],
+      ),
       onTap: () {
         Navigator.pop(context);
-        setState(() => _index = targetIndex);
+        const infoPages = ['Offers', 'Address', 'Payment Methods', 'Settings', 'Help and Support'];
+        setState(() {
+          if (infoPages.contains(title)) {
+            _infoTitle = title;
+          } else {
+            _infoTitle = null;
+            _tab = targetIndex;
+          }
+        });
       },
     );
   }
@@ -648,7 +782,6 @@ class _DashboardPageState extends State<DashboardPage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Hero Banner
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -684,8 +817,6 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ),
         const SizedBox(height: 18),
-
-        // 4-Icon Quick Actions Row
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -696,8 +827,6 @@ class _DashboardPageState extends State<DashboardPage> {
           ],
         ),
         const SizedBox(height: 22),
-
-        // Our Special Menu Header
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -767,8 +896,6 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
         ),
         const SizedBox(height: 18),
-
-        // Bottom Promo Banner
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(color: kNavyLight, borderRadius: BorderRadius.circular(16)),
@@ -830,6 +957,7 @@ class _MenuPageState extends State<MenuPage> {
   List<dynamic> _items = [];
   String _selectedGroup = 'All';
   bool _loading = false;
+  String? _error;
 
   @override
   void initState() {
@@ -839,16 +967,37 @@ class _MenuPageState extends State<MenuPage> {
 
   Future<void> _load() async {
     final branch = context.read<AppProvider>().branch;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final g = await ApiService.get({'transac': 'get', 'table': 'groups', 'condition': 'get_active_groups', 'branch': branch});
-      final i = await ApiService.get({'transac': 'get', 'table': 'items', 'condition': 'get_active_items', 'branch': branch});
+      final g = await ApiService.get({
+        'transac': 'get',
+        'table': 'groups',
+        'condition': 'get_active_groups',
+        'branch': branch,
+      });
+      final i = await ApiService.get({
+        'transac': 'get',
+        'table': 'items',
+        'condition': 'get_active_items',
+        'branch': branch,
+      });
+      if (!mounted) return;
       setState(() {
         _groups = g is List ? g : [];
         _items = i is List ? i : [];
+        if (_items.isEmpty && i is Map && i['message'] != null) {
+          _error = i['message'].toString();
+        }
       });
-    } catch (_) {}
-    if (mounted) setState(() => _loading = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Failed to load menu: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -887,80 +1036,102 @@ class _MenuPageState extends State<MenuPage> {
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
-              : GridView.builder(
-                  padding: const EdgeInsets.all(12),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 0.88,
-                  ),
-                  itemCount: filtered.length,
-                  itemBuilder: (_, idx) {
-                    final item = Map<String, dynamic>.from(filtered[idx]);
-                    final name = item['item_name'].toString();
-                    final cartItem = app.cart.where((c) => c.itemName == name).toList();
-                    final qty = cartItem.isNotEmpty ? cartItem.first.qty : 0;
-
-                    return Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.black12),
-                      ),
+              : _error != null
+                  ? Center(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            height: 68,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: kGold.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.restaurant, color: kNavy, size: 32),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: kNavy)),
-                          Text(item['group']?.toString() ?? 'General', maxLines: 1, style: const TextStyle(fontSize: 11, color: Colors.black45)),
-                          const Spacer(),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('₹${item['item_price']}', style: const TextStyle(fontWeight: FontWeight.w800, color: kNavy)),
-                              qty == 0
-                                  ? InkWell(
-                                      onTap: () => app.addToCart(item),
-                                      child: const CircleAvatar(
-                                        radius: 15,
-                                        backgroundColor: kNavy,
-                                        child: Icon(Icons.add, color: kGold, size: 18),
-                                      ),
-                                    )
-                                  : Row(
-                                      children: [
-                                        InkWell(
-                                          onTap: () => app.updateQty(name, -1),
-                                          child: const CircleAvatar(radius: 12, backgroundColor: kGold, child: Icon(Icons.remove, size: 14, color: kNavy)),
-                                        ),
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                                          child: Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                        ),
-                                        InkWell(
-                                          onTap: () => app.updateQty(name, 1),
-                                          child: const CircleAvatar(radius: 12, backgroundColor: kNavy, child: Icon(Icons.add, size: 14, color: kGold)),
-                                        ),
-                                      ],
-                                    ),
-                            ],
-                          ),
+                          Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                          const SizedBox(height: 10),
+                          ElevatedButton(onPressed: _load, child: const Text('Retry')),
                         ],
                       ),
-                    );
-                  },
-                ),
+                    )
+                  : filtered.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text('No menu items found.'),
+                              const SizedBox(height: 10),
+                              ElevatedButton(onPressed: _load, child: const Text('Reload')),
+                            ],
+                          ),
+                        )
+                      : GridView.builder(
+                          padding: const EdgeInsets.all(12),
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 10,
+                            childAspectRatio: 0.88,
+                          ),
+                          itemCount: filtered.length,
+                          itemBuilder: (_, idx) {
+                            final item = Map<String, dynamic>.from(filtered[idx]);
+                            final name = item['item_name'].toString();
+                            final cartItem = app.cart.where((c) => c.itemName == name).toList();
+                            final qty = cartItem.isNotEmpty ? cartItem.first.qty : 0;
+
+                            return Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: Colors.black12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    height: 68,
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      color: kGold.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Icon(Icons.restaurant, color: kNavy, size: 32),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: kNavy)),
+                                  Text(item['group']?.toString() ?? 'General', maxLines: 1, style: const TextStyle(fontSize: 11, color: Colors.black45)),
+                                  const Spacer(),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text('₹${item['item_price']}', style: const TextStyle(fontWeight: FontWeight.w800, color: kNavy)),
+                                      qty == 0
+                                          ? InkWell(
+                                              onTap: () => app.addToCart(item),
+                                              child: const CircleAvatar(
+                                                radius: 15,
+                                                backgroundColor: kNavy,
+                                                child: Icon(Icons.add, color: kGold, size: 18),
+                                              ),
+                                            )
+                                          : Row(
+                                              children: [
+                                                InkWell(
+                                                  onTap: () => app.updateQty(name, -1),
+                                                  child: const CircleAvatar(radius: 12, backgroundColor: kGold, child: Icon(Icons.remove, size: 14, color: kNavy)),
+                                                ),
+                                                Padding(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                                  child: Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                                ),
+                                                InkWell(
+                                                  onTap: () => app.updateQty(name, 1),
+                                                  child: const CircleAvatar(radius: 12, backgroundColor: kNavy, child: Icon(Icons.add, size: 14, color: kGold)),
+                                                ),
+                                              ],
+                                            ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
         ),
       ],
     );
@@ -968,7 +1139,7 @@ class _MenuPageState extends State<MenuPage> {
 }
 
 // ============================================================================
-//  7. CART & CHECKOUT PAGE (Default Table/Service = App, Mobile & Name Sent)
+//  7. CART & CHECKOUT PAGE (Default Table/Service = App, Hidden on UI)
 // ============================================================================
 class CartPage extends StatefulWidget {
   final VoidCallback onOrderPlaced;
@@ -979,9 +1150,18 @@ class CartPage extends StatefulWidget {
 }
 
 class _CartPageState extends State<CartPage> {
+  static const bool _hideAppAndRoomAtCheckout = true;
   final _tableCtrl = TextEditingController(text: 'App');
   final _roomCtrl = TextEditingController();
   bool _submitting = false;
+  AppliedCoupon? _coupon;
+
+  @override
+  void dispose() {
+    _tableCtrl.dispose();
+    _roomCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _placeOrder() async {
     final app = context.read<AppProvider>();
@@ -1003,6 +1183,8 @@ class _CartPageState extends State<CartPage> {
               'item_qty': c.qty,
               'item_price': c.price,
               'remark_prod': c.remark,
+              'coupon_code': _coupon?.code ?? '',
+              'coupon_discount': _coupon?.discountFor(app.cartTotal) ?? 0,
             })
         .toList();
 
@@ -1019,6 +1201,7 @@ class _CartPageState extends State<CartPage> {
       }, payload);
 
       if (res['status'] == 'success') {
+        _coupon = null;
         app.clearCart();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Order Placed: $orderRef')));
@@ -1043,9 +1226,17 @@ class _CartPageState extends State<CartPage> {
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.all(12),
-            itemCount: app.cart.length,
+            itemCount: app.cart.length + 1,
             itemBuilder: (_, idx) {
-              final c = app.cart[idx];
+              if (idx == 0) {
+                return CouponBox(
+                  applied: _coupon,
+                  subtotal: app.cartTotal,
+                  mobile: app.user?['mobile']?.toString() ?? '',
+                  onChanged: (v) => setState(() => _coupon = v),
+                );
+              }
+              final c = app.cart[idx - 1];
               return Card(
                 color: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1085,19 +1276,21 @@ class _CartPageState extends State<CartPage> {
           decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
           child: Column(
             children: [
-              Row(
-                children: [
-                  Expanded(child: TextField(controller: _tableCtrl, decoration: const InputDecoration(labelText: 'Table', border: OutlineInputBorder()))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: _roomCtrl, decoration: const InputDecoration(labelText: 'Room (opt)', border: OutlineInputBorder()))),
-                ],
-              ),
-              const SizedBox(height: 12),
+              if (!_hideAppAndRoomAtCheckout) ...[
+                Row(
+                  children: [
+                    Expanded(child: TextField(controller: _tableCtrl, decoration: const InputDecoration(labelText: 'Table', border: OutlineInputBorder()))),
+                    const SizedBox(width: 8),
+                    Expanded(child: TextField(controller: _roomCtrl, decoration: const InputDecoration(labelText: 'Room (opt)', border: OutlineInputBorder()))),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Total Amount', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kNavy)),
-                  Text('₹${app.cartTotal.toStringAsFixed(2)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kNavy)),
+                  Text('₹${(app.cartTotal - (_coupon?.discountFor(app.cartTotal) ?? 0)).toStringAsFixed(2)}',style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kNavy)),
                 ],
               ),
               const SizedBox(height: 12),
@@ -1122,6 +1315,212 @@ class _CartPageState extends State<CartPage> {
   }
 }
 
+Future<bool> showOtpCancelDialog({
+  required BuildContext context,
+  required String branch,
+  required String mobile,
+  required String orderRef,
+  List<int> kotIds = const [], // empty = whole order
+  String? itemName,
+  String clientCode = ApiService.defaultClientCode,
+}) async {
+  final isItem = kotIds.isNotEmpty;
+  final otpCtrl = TextEditingController();
+  final reasonCtrl = TextEditingController();
+  Timer? timer;
+  bool sending = false;
+  bool verifying = false;
+  bool otpSent = false;
+  bool closed = false;
+  int cooldown = 0;
+  int done = 0; // items already cancelled
+  String? err;
+
+  try {
+    final okResult = await showDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: false,
+      builder: (dialogCtx) {
+        void startTimer(void Function(void Function()) setState) {
+          timer?.cancel();
+          cooldown = 30;
+          timer = Timer.periodic(const Duration(seconds: 1), (t) {
+            if (closed || !dialogCtx.mounted) {
+              t.cancel();
+              return;
+            }
+            if (cooldown <= 1) {
+              t.cancel();
+              setState(() => cooldown = 0);
+            } else {
+              setState(() => cooldown -= 1);
+            }
+          });
+        }
+
+        void closeDialog(bool value) {
+          if (closed) return;
+          closed = true;
+          timer?.cancel();
+          if (dialogCtx.mounted) {
+            Navigator.of(dialogCtx, rootNavigator: true).pop(value);
+          }
+        }
+
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            Future<void> sendOtp() async {
+              setState(() {
+                sending = true;
+                err = null;
+              });
+              try {
+                final res = await ApiService.post(
+                  {'transac': 'login_send_otp'},
+                  {'client_code': clientCode, 'mobile': mobile},
+                );
+                if (closed || !ctx.mounted) return;
+                if (res['status'] == 'sent') {
+                  final otp = res['otp']?.toString() ?? '';
+                  if (otp.isNotEmpty) {
+                    await ApiService.sendOtpDirect(mobile, otp);
+                  }
+                  if (closed || !ctx.mounted) return;
+                  setState(() => otpSent = true);
+                  startTimer(setState);
+                } else {
+                  setState(() => err = res['message']?.toString() ?? 'Could not send OTP');
+                }
+              } catch (e) {
+                if (!closed && ctx.mounted) setState(() => err = '$e');
+              } finally {
+                if (!closed && ctx.mounted) setState(() => sending = false);
+              }
+            }
+
+            Future<void> verifyAndCancel() async {
+              final otp = otpCtrl.text.trim();
+              if (otp.length < 4) {
+                setState(() => err = 'Enter the OTP sent to $mobile');
+                return;
+              }
+              setState(() {
+                verifying = true;
+                err = null;
+              });
+              try {
+                final verifyRes = await ApiService.post(
+                  {'transac': 'login_verify_otp'},
+                  {'client_code': clientCode, 'mobile': mobile, 'otp': otp},
+                );
+                if (closed || !ctx.mounted) return;
+                if (verifyRes['status'] != 'ok') {
+                  setState(() => err = verifyRes['message']?.toString() ?? 'Invalid OTP');
+                  return;
+                }
+
+                final otpToken = verifyRes['token']?.toString() ?? '';
+                final targets = isItem ? kotIds : <int>[0]; // 0 = whole order
+                for (final id in targets) {
+                  final cancelRes = await ApiService.post(
+                    {
+                      'transac': 'self_order_cancel',
+                      'order_ref': orderRef,
+                      'branch': branch,
+                      'mobile': mobile,
+                      'client_code': clientCode,
+                      'otp_token': otpToken,
+                      'remark_prod': reasonCtrl.text.trim().isEmpty
+                          ? 'Cancelled by customer via OTP'
+                          : reasonCtrl.text.trim(),
+                      if (id > 0) 'kot_id': id.toString(),
+                    },
+                    {'otp_token': otpToken, 'mobile': mobile, 'order_ref': orderRef},
+                  );
+                  if (cancelRes['status'] != 'cancelled') {
+                    if (!closed && ctx.mounted) {
+                      setState(() => err = cancelRes['message']?.toString() ?? 'Cancellation not allowed');
+                    }
+                    return;
+                  }
+                  done++;
+                }
+                if (closed || !ctx.mounted) return;
+                closeDialog(true);
+              } catch (e) {
+                if (!closed && ctx.mounted) setState(() => err = '$e');
+              } finally {
+                if (!closed && ctx.mounted) setState(() => verifying = false);
+              }
+            }
+
+            return AlertDialog(
+              title: Text(isItem ? 'Cancel ${itemName ?? 'Item'}' : 'Cancel Order $orderRef'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Verify OTP sent to $mobile before cancelling.'),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      onPressed: (sending || cooldown > 0) ? null : sendOtp,
+                      child: Text(
+                        sending
+                            ? 'Sending OTP...'
+                            : cooldown > 0
+                                ? 'Resend in ${cooldown}s'
+                                : otpSent
+                                    ? 'Resend OTP'
+                                    : 'Send OTP',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: otpCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      decoration: const InputDecoration(labelText: 'Enter OTP', border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: reasonCtrl,
+                      decoration: const InputDecoration(labelText: 'Reason (optional)', border: OutlineInputBorder()),
+                    ),
+                    if (err != null) ...[
+                      const SizedBox(height: 8),
+                      Text(err!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: verifying ? null : () => closeDialog(done > 0),
+                  child: const Text('Close'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                  onPressed: verifying ? null : verifyAndCancel,
+                  child: Text(verifying ? 'Cancelling...' : 'Verify & Cancel'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    return okResult ?? false;
+  } finally {
+    timer?.cancel();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      otpCtrl.dispose();
+      reasonCtrl.dispose();
+    });
+  }
+}
+
 // ============================================================================
 //  8. MY ORDERS PAGE (Filtered by Mobile + Status Filter Chips + Invoice)
 // ============================================================================
@@ -1136,17 +1535,66 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   List<dynamic> _orders = [];
   String _filter = 'All';
   bool _loading = false;
+  Timer? _tickTimer;
+  DateTime _now = DateTime.now();
 
   @override
   void initState() {
     super.initState();
     _load();
+    _tickTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+      if (t.tick % 5 == 0) _load(silent: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tickTimer?.cancel();
+    super.dispose();
+  }
+
+  int _secondsLeft(Map<String, dynamic> o) {
+    final date = (o['created_at'] ?? o['order_created_at'] ?? '').toString().trim();
+    final time = (o['created_time'] ?? '').toString().trim();
+    final raw = date.length == 10 && time.isNotEmpty ? '$date $time' : date;
+    if (raw.isEmpty) return 0;
+    var dt = DateTime.tryParse(raw.replaceFirst(' ', 'T'));
+    if (dt == null) return 0;
+    // Backend MySQL NOW() / IST vs UTC fallback: if future by >5s, treat as UTC
+    if (dt.isAfter(_now.add(const Duration(seconds: 5)))) {
+      final utcDt = DateTime.tryParse('${raw.replaceFirst(' ', 'T')}Z');
+      if (utcDt != null) dt = utcDt.toLocal();
+    }
+    return (60 - _now.difference(dt).inSeconds).clamp(0, 60);
+  }
+
+  bool _isAcceptedByKitchen(Map<String, dynamic> o) {
+    final krs = int.tryParse(o['kot_running_status']?.toString() ?? '0') ?? 0;
+    final ks = int.tryParse(o['kot_status']?.toString() ?? '0') ?? 0;
+    final acceptedFlag = (o['is_accepted'] ?? o['accepted'] ?? '').toString().toLowerCase();
+    final statusText = (o['order_status'] ?? o['status'] ?? o['kot_status_text'] ?? '').toString().toLowerCase();
+
+    if (acceptedFlag == '1' || acceptedFlag == 'true' || acceptedFlag == 'yes') return true;
+    if (ks == 1 && krs != 5 && krs != 6) return true;
+    if (krs >= 2 && krs != 5 && krs != 6) return true;
+    return statusText.contains('accept') ||
+        statusText.contains('prepar') ||
+        statusText.contains('kitchen') ||
+        statusText.contains('cook');
+  }
+
+  bool _canCancelOrder(Map<String, dynamic> o, String status) {
+    if (status != 'Pending') return false;
+    if (_isAcceptedByKitchen(o)) return false;
+    return _secondsLeft(o) > 0;
   }
 
   String _resolveStatus(Map<String, dynamic> o) {
     final ks = int.tryParse(o['kot_status']?.toString() ?? '0') ?? 0;
     final krs = int.tryParse(o['kot_running_status']?.toString() ?? '0') ?? 0;
-    if ((ks == 0 || ks == 1) && krs == 5) return 'Cancelled';
+    if ((ks == 0 || ks == 1) && (krs == 5 || krs == 6)) return 'Cancelled';
     if (ks == 1 && krs != 5) return 'Success';
     return 'Pending';
   }
@@ -1157,10 +1605,11 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     return Colors.orange;
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool silent = false}) async {
+    if (!mounted) return;
     final app = context.read<AppProvider>();
     final mobile = app.user?['mobile']?.toString() ?? '';
-    setState(() => _loading = true);
+    if (!silent) setState(() => _loading = true);
     try {
       final res = await ApiService.get({
         'transac': 'get',
@@ -1168,11 +1617,25 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
         'branch': app.branch,
         'mobile': mobile,
       });
-      setState(() => _orders = res is List ? res : []);
+      if (mounted) setState(() => _orders = res is List ? res : []);
     } catch (_) {
-      setState(() => _orders = []);
+      if (mounted && !silent) setState(() => _orders = []);
     }
-    if (mounted) setState(() => _loading = false);
+    if (mounted && !silent) setState(() => _loading = false);
+  }
+
+  // Opens the item list. Used by both the card and the Cancel button.
+  Future<void> _openOrder(Map<String, dynamic> o, String status) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => InvoiceDetailsPage(
+          orderRef: o['order_ref']?.toString() ?? '',
+          initialStatus: status,
+        ),
+      ),
+    );
+    if (mounted) _load();
   }
 
   @override
@@ -1216,6 +1679,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                           final o = Map<String, dynamic>.from(filtered[idx]);
                           final status = _resolveStatus(o);
                           final color = _statusColor(status);
+                          final secsLeft = _secondsLeft(o);
+                          final showCancel = _canCancelOrder(o, status);
                           return Card(
                             color: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -1224,37 +1689,49 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                                 backgroundColor: kGold.withValues(alpha: 0.25),
                                 child: const Icon(Icons.receipt_long, color: kNavy),
                               ),
-                              title: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              title: Text(
+                                o['order_ref']?.toString() ?? '-',
+                                style: const TextStyle(fontWeight: FontWeight.bold, color: kNavy),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text('Table: ${o['table_name'] ?? '-'} • ${o['created_at'] ?? '-'}\n₹${o['total'] ?? 0}'),
+                              isThreeLine: true,
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Expanded(
-                                    child: Text(o['order_ref']?.toString() ?? '-', style: const TextStyle(fontWeight: FontWeight.bold, color: kNavy), overflow: TextOverflow.ellipsis),
-                                  ),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                     decoration: BoxDecoration(
                                       color: color.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(color: color),
                                     ),
-                                    child: Text(status, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold)),
-                                  ),
-                                ],
-                              ),
-                              subtitle: Text('Table: ${o['table_name'] ?? '-'} • ${o['created_at'] ?? '-'}\n₹${o['total'] ?? 0}'),
-                              isThreeLine: true,
-                              trailing: const Icon(Icons.chevron_right, color: kNavy),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => InvoiceDetailsPage(
-                                      orderRef: o['order_ref']?.toString() ?? '',
-                                      initialStatus: status,
+                                    child: Text(
+                                      showCancel ? '$status • ${secsLeft}s' : status,
+                                      style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
                                     ),
                                   ),
-                                );
-                              },
+                                  if (showCancel) ...[
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => _openOrder(o, status),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: Colors.red.withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: Colors.red),
+                                        ),
+                                        child: const Text('Cancel', style: TextStyle(color: Colors.red, fontSize: 10, fontWeight: FontWeight.bold)),
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(width: 2),
+                                  const Icon(Icons.chevron_right, color: kNavy, size: 18),
+                                ],
+                              ),
+                              onTap: () => _openOrder(o, status),
                             ),
                           );
                         },
@@ -1283,11 +1760,33 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
   Map<String, dynamic>? _invoice;
   bool _loading = true;
   String? _error;
+  Timer? _tickTimer;
+  DateTime _now = DateTime.now();
+  final Set<int> _selectedKotIds = {};
+  bool _bulkCancelling = false;
 
   @override
   void initState() {
     super.initState();
     _loadInvoice();
+    _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _tickTimer?.cancel();
+    super.dispose();
+  }
+
+  int _invoiceSecondsLeft() {
+    final d = _invoice?['kot_date']?.toString() ?? '';
+    final t = _invoice?['kot_time']?.toString() ?? '00:00:00';
+    if (d.isEmpty) return 0;
+    final dt = DateTime.tryParse('${d}T$t');
+    if (dt == null) return 0;
+    return (60 - _now.difference(dt).inSeconds).clamp(0, 60);
   }
 
   Future<void> _loadInvoice() async {
@@ -1302,15 +1801,38 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
         'order_ref': widget.orderRef,
         'mobile': mobile,
       });
+      if (!mounted) return;
       if (res is Map<String, dynamic> && res['status'] == 'ok') {
         setState(() => _invoice = res);
       } else {
         setState(() => _error = res['message']?.toString() ?? 'Could not load invoice');
       }
     } catch (e) {
-      setState(() => _error = 'Error: $e');
+      if (mounted) setState(() => _error = 'Error: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  // One OTP cancels all the given items
+  Future<void> _cancelItems(List<int> ids, String label) async {
+    final app = context.read<AppProvider>();
+    setState(() => _bulkCancelling = true);
+    try {
+      final ok = await showOtpCancelDialog(
+        context: context,
+        branch: app.branch,
+        mobile: app.user?['mobile']?.toString() ?? '',
+        orderRef: widget.orderRef,
+        kotIds: ids,
+        itemName: label,
+      );
+      if (ok && mounted) {
+        _selectedKotIds.clear();
+        await _loadInvoice();
+      }
+    } finally {
+      if (mounted) setState(() => _bulkCancelling = false);
     }
   }
 
@@ -1330,6 +1852,20 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
 
     final company = _invoice?['company'] is Map ? Map<String, dynamic>.from(_invoice!['company']) : <String, dynamic>{};
     final items = _invoice?['items'] is List ? (_invoice!['items'] as List) : [];
+    double num_(dynamic v) => double.tryParse('$v') ?? 0;
+    final live = items.where((i) => !['5', '6'].contains('${i['kot_running_status']}')).toList();
+    final code = live.isEmpty ? '' : '${live.first['coupon_code'] ?? ''}';
+    final grand = num_(_invoice?['grand_total']);
+    final discount = code.isEmpty ? 0.0 : num_(live.first['coupon_discount']).clamp(0.0, grand).toDouble();
+
+    final secs = _invoiceSecondsLeft();
+    final windowOpen = statusLabel == 'Pending' && secs > 0;
+    final cancellable = items
+        .where((i) => (int.tryParse('${i['kot_running_status']}') ?? 0) < 2)
+        .map((i) => int.tryParse('${i['id']}'))
+        .whereType<int>()
+        .toList();
+    final selected = cancellable.where(_selectedKotIds.contains).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text('Invoice • ${widget.orderRef}'), backgroundColor: kNavy, foregroundColor: Colors.white),
@@ -1370,7 +1906,9 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('Order: ${widget.orderRef}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                Expanded(
+                                  child: Text('Order: ${widget.orderRef}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
@@ -1399,15 +1937,61 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
                           children: [
                             const Text('Order Items', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: kNavy)),
                             const Divider(),
+                            if (windowOpen && cancellable.isNotEmpty)
+                              CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                controlAffinity: ListTileControlAffinity.leading,
+                                title: Text('Select all (${secs}s left)'),
+                                value: selected.length == cancellable.length,
+                                onChanged: (checked) => setState(() {
+                                  _selectedKotIds.clear();
+                                  if (checked == true) _selectedKotIds.addAll(cancellable);
+                                }),
+                              ),
                             ...items.map((raw) {
                               final it = Map<String, dynamic>.from(raw);
+                              final krs = int.tryParse(it['kot_running_status']?.toString() ?? '0') ?? 0;
+                              final isCancelled = krs == 5 || krs == 6;
+                              final kotId = int.tryParse(it['id']?.toString() ?? '');
+                              final canCancelItem = windowOpen && krs < 2 && kotId != null;
+
                               return Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 6),
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Expanded(child: Text('${it['item_name'] ?? ''}  (${it['item_qty'] ?? 0} x ₹${it['item_price'] ?? 0})')),
-                                    Text('₹${it['total_amount'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                                    if (canCancelItem)
+                                      Checkbox(
+                                        value: _selectedKotIds.contains(kotId),
+                                        visualDensity: VisualDensity.compact,
+                                        onChanged: (checked) => setState(() {
+                                          if (checked == true) {
+                                            _selectedKotIds.add(kotId);
+                                          } else {
+                                            _selectedKotIds.remove(kotId);
+                                          }
+                                        }),
+                                      ),
+                                    Expanded(
+                                      child: Text(
+                                        '${it['item_name'] ?? ''}  (${it['item_qty'] ?? 0} x ₹${it['item_price'] ?? 0})',
+                                        style: TextStyle(
+                                          decoration: isCancelled ? TextDecoration.lineThrough : null,
+                                          color: isCancelled ? Colors.red : Colors.black87,
+                                        ),
+                                      ),
+                                    ),
+                                    if (isCancelled)
+                                      const Text('Cancelled', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold))
+                                    else ...[
+                                      Text('₹${it['total_amount'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                                      if (canCancelItem)
+                                        TextButton(
+                                          onPressed: _bulkCancelling
+                                              ? null
+                                              : () => _cancelItems([kotId], it['item_name']?.toString() ?? 'Item'),
+                                          child: Text('Cancel (${secs}s)', style: const TextStyle(color: Colors.red, fontSize: 12)),
+                                        ),
+                                    ],
                                   ],
                                 ),
                               );
@@ -1415,14 +1999,27 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
                             const Divider(),
                             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal'), Text('₹${_invoice?['subtotal'] ?? 0}')]),
                             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Tax'), Text('₹${_invoice?['tax_total'] ?? 0}')]),
+                            if (discount > 0)
+                              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Coupon ($code)'), Text('-₹${discount.toStringAsFixed(2)}')]),
                             const SizedBox(height: 6),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 const Text('Grand Total', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: kNavy)),
-                                Text('₹${_invoice?['grand_total'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy)),
+                                Text('₹${(grand - discount).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy)),
                               ],
                             ),
+                            if (windowOpen && selected.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                                  onPressed: _bulkCancelling ? null : () => _cancelItems(selected, '${selected.length} item(s)'),
+                                  child: Text(_bulkCancelling ? 'Cancelling...' : 'Cancel Selected Items (${selected.length})'),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -1467,8 +2064,10 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               const CircleAvatar(radius: 36, backgroundColor: kGold, child: Icon(Icons.person, color: kNavy, size: 42)),
               const SizedBox(height: 12),
-              Text(app.user?['name']?.toString() ?? app.user?['login_name']?.toString() ?? 'Guest',
-                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+              Text(
+                app.user?['name']?.toString() ?? app.user?['login_name']?.toString() ?? 'Guest',
+                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 4),
               Text(app.user?['mobile']?.toString() ?? '', style: const TextStyle(color: Colors.white70)),
             ],
