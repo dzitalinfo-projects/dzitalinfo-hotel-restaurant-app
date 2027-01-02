@@ -625,7 +625,7 @@ class _MainShellState extends State<MainShell> {
                   children: [
                     _drawerNavTile(Icons.home_outlined, 'Home', 0),
                     _drawerNavTile(Icons.receipt_long_outlined, 'My Orders', 3),
-                    _drawerNavTile(Icons.favorite_border, 'Favorites', 1, badgeText: 'Soon'),
+                    //_drawerNavTile(Icons.favorite_border, 'Favorites', 1, badgeText: 'Soon'),
                     _drawerNavTile(Icons.shopping_cart_outlined, 'My Cart', 2, badgeCount: app.cartCount),
                     _drawerNavTile(Icons.local_offer_outlined, 'Offers', 1, badgeText: 'NEW'),
                     _drawerNavTile(Icons.location_on_outlined, 'Address', 4),
