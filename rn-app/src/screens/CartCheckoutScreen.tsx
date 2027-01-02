@@ -1,15 +1,24 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Alert,
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  TextInput,
+  Alert,
 } from 'react-native';
 import { AppHeader } from '../components/AppHeader';
 import { ApiService } from '../config/apiConfig';
 import { useApp } from '../context/AppContext';
 
+// Hide App & Room inputs on checkout UI; backend payload still receives them.
+const HIDE_APP_AND_ROOM_AT_CHECKOUT = true;
+
 export default function CartCheckoutScreen({ navigation }: any) {
   const { cart, cartTotal, updateQty, updateRemark, clearCart, branch, user } = useApp();
-  const [tableName, setTableName] = useState('Table 1');
-  const [roomNo, setRoomNo] = useState('');
+  const [tableName] = useState('App');
+  const [roomNo] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleCheckout = async () => {
@@ -19,7 +28,7 @@ export default function CartCheckoutScreen({ navigation }: any) {
     }
     setSubmitting(true);
     const orderRef = `ORD-${Date.now()}`;
-    const payload = cart.map((c) => ({
+    const payload = cart.map((c: any) => ({
       table_name: tableName,
       room_no: roomNo,
       group_name: c.group_name,
@@ -47,7 +56,7 @@ export default function CartCheckoutScreen({ navigation }: any) {
         Alert.alert('Order Failed', res.data?.message || 'Unable to place order.');
       }
     } catch (e: any) {
-      Alert.alert('Network Error', e.message);
+      Alert.alert('Network Error', e?.message || 'Unable to place order.');
     } finally {
       setSubmitting(false);
     }
@@ -58,20 +67,22 @@ export default function CartCheckoutScreen({ navigation }: any) {
       <AppHeader title="Cart & Checkout" />
       <FlatList
         data={cart}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item: any) => String(item.id ?? item.item_name)}
         contentContainerStyle={{ padding: 14 }}
         ListEmptyComponent={<Text style={styles.empty}>Your cart is empty.</Text>}
-        renderItem={({ item }) => (
+        renderItem={({ item }: any) => (
           <View style={styles.card}>
             <View style={styles.row}>
               <Text style={styles.name}>{item.item_name}</Text>
-              <Text style={styles.price}>₹{(item.item_price * item.item_qty).toFixed(2)}</Text>
+              <Text style={styles.price}>
+                ₹{(Number(item.item_price) * Number(item.item_qty)).toFixed(2)}
+              </Text>
             </View>
             <View style={styles.row}>
               <TextInput
                 style={styles.noteInput}
                 placeholder="Special note (e.g. less spicy)"
-                value={item.remark_prod}
+                value={item.remark_prod || ''}
                 onChangeText={(txt) => updateRemark(item.item_name, txt)}
               />
               <View style={styles.stepper}>
@@ -90,26 +101,34 @@ export default function CartCheckoutScreen({ navigation }: any) {
 
       {cart.length > 0 && (
         <View style={styles.footer}>
-          <View style={styles.row}>
-            <TextInput
-              style={[styles.metaInput, { marginRight: 8 }]}
-              placeholder="Table Name"
-              value={tableName}
-              onChangeText={setTableName}
-            />
-            <TextInput
-              style={styles.metaInput}
-              placeholder="Room No (optional)"
-              value={roomNo}
-              onChangeText={setRoomNo}
-            />
-          </View>
+          {!HIDE_APP_AND_ROOM_AT_CHECKOUT && (
+            <View style={styles.row}>
+              <TextInput
+                style={[styles.metaInput, { marginRight: 8 }]}
+                placeholder="Table Name"
+                value={tableName}
+                editable={false}
+              />
+              <TextInput
+                style={styles.metaInput}
+                placeholder="Room No (optional)"
+                value={roomNo}
+                editable={false}
+              />
+            </View>
+          )}
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalVal}>₹{cartTotal.toFixed(2)}</Text>
+            <Text style={styles.totalVal}>₹{Number(cartTotal).toFixed(2)}</Text>
           </View>
-          <TouchableOpacity style={styles.checkoutBtn} onPress={handleCheckout} disabled={submitting}>
-            <Text style={styles.checkoutText}>{submitting ? 'Placing Order...' : 'Place Order'}</Text>
+          <TouchableOpacity
+            style={styles.checkoutBtn}
+            onPress={handleCheckout}
+            disabled={submitting}
+          >
+            <Text style={styles.checkoutText}>
+              {submitting ? 'Placing Order...' : 'Place Order'}
+            </Text>
           </TouchableOpacity>
         </View>
       )}
