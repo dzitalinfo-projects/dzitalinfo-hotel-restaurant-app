@@ -4,7 +4,8 @@ import 'providers/app_provider.dart';
 import 'services/api_service.dart';
 import 'widgets/coupon_box.dart';
 import 'dart:async';
-import 'offers_page.dart';  
+import 'offers_page.dart'; 
+import 'drawer_pages.dart'; 
 
 // Reference Palette: Deep Navy + Warm Gold
 const kNavy = Color(0xFF0B162C);
@@ -711,6 +712,10 @@ class _MainShellState extends State<MainShell> {
       ),
       onTap: () {
         Navigator.pop(context);
+                if (title == 'Address' || title == 'Payment Methods' || title == 'Help and Support') {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => DrawerInfoPage(title: title)));
+          return;
+        }
         if (title == 'Offers') {
           Navigator.push(context, MaterialPageRoute(builder: (_) => const OffersPage()));
           return;
